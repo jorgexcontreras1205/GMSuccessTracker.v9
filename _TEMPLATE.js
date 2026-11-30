@@ -6,7 +6,7 @@
         gK-m1.js   (Kindergarten, Module 1)
         gA1-m4.js  (Algebra I, Module 4)
    2. Fill in the fields below from the module's official lesson list and AD overview.
-   3. Add the same id (without .js) to `ready` in data/catalog.js.
+   3. Add the same id (without .js) to `ready` in catalog.js, and upload the new file next to index.html.
    4. Add the file path to the FILES list in sw.js and bump VERSION there.
    The module then appears in every role's module picker.
 

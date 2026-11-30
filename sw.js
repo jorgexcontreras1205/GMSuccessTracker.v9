@@ -1,25 +1,25 @@
 /* GM Success Tracker service worker: makes the app open offline.
    Whenever you push changes, bump VERSION so installed apps pick up the new files.
-   When you add a module, add its file to FILES too (for example './data/modules/g3-m2.js'). */
-var VERSION = 'gmst-v9.0';
+   When you add a module, add its file to FILES too (for example './g3-m2.js'). */
+var VERSION = 'gmst-v9.1';
 var FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/base.css',
-  './css/app.css',
-  './data/catalog.js',
-  './data/modules/g8-m1.js',
-  './js/i18n.js',
-  './js/core.js',
-  './js/ui.js',
-  './js/roles.js',
-  './js/main.js',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './base.css',
+  './app.css',
+  './catalog.js',
+  './g8-m1.js',
+  './i18n.js',
+  './core.js',
+  './ui.js',
+  './roles.js',
+  './main.js',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png',
+  './favicon-32.png'
 ];
 
 self.addEventListener('install', function (e) {

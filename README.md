@@ -13,20 +13,20 @@ All data stays on the device. People share it by passing codes and files to each
 
 ## Publish on GitHub Pages
 
-1. Upload everything in this folder to a repo, keeping the folders as they are.
+1. Upload every file in this folder to the top level of the repo. All files sit side by side; there are no subfolders.
 2. Go to **Settings → Pages → Deploy from a branch → `main` / root**.
 3. The app goes live at `https://<user>.github.io/<repo>/`. Install it from Chrome's address bar, or on a phone use **Add to Home Screen**.
 
 ## Add a module (no coding needed)
 
-1. Copy `data/modules/_TEMPLATE.js` and name the copy after the module, for example `g3-m2.js` for Grade 3, Module 2. Use `gK-m1.js` for Kindergarten and `gA1-m1.js` for Algebra I.
+1. Copy `_TEMPLATE.js` and name the copy after the module, for example `g3-m2.js` for Grade 3, Module 2. Use `gK-m1.js` for Kindergarten and `gA1-m1.js` for Algebra I.
 2. Fill in the module title, topics, lessons (titles and objectives in English and Spanish) and achievement descriptors.
-3. Add the id (for example `'g3-m2'`) to `ready` in `data/catalog.js`.
+3. Add the id (for example `'g3-m2'`) to `ready` in `catalog.js`, and upload the new file next to `index.html`.
 4. Add the file to `FILES` in `sw.js` and bump `VERSION` there.
 
 Modules that aren't added yet still appear in the picker as "Not added yet", so everyone can see what's coming.
 
-⚠ **Check the module counts in `data/catalog.js`** against the current EM² scope and sequence before publishing.
+⚠ **Check the module counts in `catalog.js`** against the current EM² scope and sequence before publishing.
 
 ## Updating
 
@@ -36,18 +36,14 @@ Every time you push a change, bump `VERSION` in `sw.js`. Installed apps then loa
 
 Anyone who used v7 or v8 on the same device and browser keeps their Grade 8 Module 1 scores and class. Old `G8M1ET1.` codes still work too.
 
-## Files
+## Files (all at the top level)
 
 ```
-index.html             app page
-css/base.css           styles carried over from v8
-css/app.css            v9 styles: role colors, mobile bottom tabs, print
-js/i18n.js             all interface text (EN + ES)
-js/core.js             storage, scoring, codes and files, sample data
-js/ui.js               shared parts: header, onboarding, settings, score entry
-js/roles.js            student, teacher, family and school-leader screens
-js/main.js             actions and events
-data/catalog.js        grades, module counts, which modules are ready
-data/modules/*.js      one file per module
-sw.js, manifest.webmanifest, icons/   installable app
+index.html                     app page
+base.css, app.css              styles
+i18n.js                        all interface text (EN + ES)
+core.js, ui.js, roles.js, main.js   the app
+catalog.js                     grades, module counts, which modules are ready
+g8-m1.js, …                    one file per module (_TEMPLATE.js to start a new one)
+sw.js, manifest.webmanifest, *.png   installable app
 ```

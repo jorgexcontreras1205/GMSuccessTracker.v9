@@ -2,7 +2,7 @@
    Everything stays on this device. Nothing is sent anywhere. */
 'use strict';
 
-/* ---------- module registry (data/modules/*.js call GMST.addModule) ---------- */
+/* ---------- module registry (each module file, like g8-m1.js, calls GMST.addModule) ---------- */
 var MODS = {};
 var GMST = {
   addModule: function (m) {
@@ -21,7 +21,7 @@ function loadModule(id, cb) {
   if (loading[id]) { loading[id].push(cb); return; }
   loading[id] = [cb];
   var s = document.createElement('script');
-  s.src = 'data/modules/' + id + '.js';
+  s.src = id + '.js';
   s.onload = s.onerror = function () { var l = loading[id]; delete loading[id]; l.forEach(function (f) { f(); }); };
   document.head.appendChild(s);
 }

@@ -1,8 +1,8 @@
 /* GM Success Tracker — course catalog
    ------------------------------------------------------------------
    Every grade the tracker offers, and how many modules each one has.
-   A module becomes selectable as soon as its data file exists in data/modules/
-   and its id is listed in `ready` below. Copy data/modules/_TEMPLATE.js to start a new one.
+   A module becomes selectable as soon as its data file is uploaded next to index.html
+   and its id is listed in `ready` below. Copy _TEMPLATE.js to start a new one.
 
    ⚠ Module counts are a starting point. Check them against the current EM² scope and
    sequence before publishing, and edit the numbers here if needed. */
@@ -20,6 +20,6 @@ var GMST_CATALOG = {
     { k: 'A1', en: 'Algebra I',    es: 'Álgebra I', short: { en: 'Alg I', es: 'Álg I' }, modules: 5 }
   ],
   /* Module data files that are finished and ready to use, as 'g<grade>-m<module>' ids.
-     The file for an id lives at data/modules/<id>.js (for example g8-m1 → data/modules/g8-m1.js). */
+     The file for an id lives at <id>.js next to index.html (for example g8-m1 → g8-m1.js). */
   ready: ['g8-m1']
 };
