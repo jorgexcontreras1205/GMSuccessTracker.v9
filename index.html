@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM Success Tracker</title>
+<meta name="description" content="Exit Ticket progress for Eureka Math², Kindergarten to Algebra I, for students, teachers, families and school leaders.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#DE5E36">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GM Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"><noscript><p style="padding:1em">This tool needs JavaScript. / Esta herramienta necesita JavaScript.</p></noscript></div>
+<div id="print"></div>
+<script src="data/catalog.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/roles.js"></script>
+<script src="js/main.js"></script>
+<script>
+/* installable app: offline support (works when served over https, e.g. GitHub Pages) */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
