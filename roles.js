@@ -26,9 +26,9 @@ function startSteps(key, steps, actions) {
 function vSHome() {
   var sc = myScores(), s = summary(sc), lv = levels(sc), h = '<main id="main">';
   h += pageHead(t('s_home_t', { name: firstName(S.name) }), esc(t('s_home_sub')));
-  h += flashHTML();
-  h += startSteps('s_start', [esc(t('s_step1')), esc(t('s_step2')), esc(t('s_step3'))], s.n ? '' : btn('go', t('s_record_first'), { cls: 'btn-pri', data: 'tickets' }));
-  if (!s.n) return h + emptyState(t('s_empty_t'), esc(t('s_empty_b', { n: s.total })), btn('go', t('s_record_first'), { cls: 'btn-pri', data: 'tickets', id: 'b-empty-go' })) + '</main>';
+  h += flashHTML() + planCta();
+  h += startSteps('s_start', [esc(t('s_step1')), esc(t('s_step2')), esc(t('s_step3'))], '');
+  if (!s.n) return h + emptyState(t('s_empty_t'), esc(t('s_empty_b', { n: s.total })), btn('go', t('s_record_first'), { cls: 'btn-pri', data: 'tickets', id: 'b-empty-go' }) + btn('stuSample', t('try_sample'), { id: 'b-stuSample' })) + '</main>';
   var w = weakTopic(sc);
   h += '<div class="kpis">' + kpi(t('recorded'), s.n, '/ ' + s.total) + kpi(t('average'), s.avg + '%') + kpi(t('lvl_practice'), s.practice) + kpi(t('lvl_got'), s.got) + '</div>';
   h += '<section class="card hero"><p class="eyebrow">' + esc(t('s_focus')) + '</p>';
@@ -57,8 +57,38 @@ function adCard(avgFn, title) {
 function vSTickets() {
   return '<main id="main">' + pageHead(t('s_tickets_t'), esc(t('s_tickets_sub'))) + flashHTML() + entryList('stu') + '</main>';
 }
-/* study plan: Practice lessons count double, Review lessons once, spread over the weeks before the test */
-function planOf() { return S.stu.plan[S.mod] || null; }
+/* ================= STUDY PLAN (every role) =================
+   One engine, four points of view. Practice lessons count double, Review lessons once,
+   spread over the weeks before the module test.
+   Student: their own plan. Family: the child's plan, practiced together at home.
+   Teacher: a class review plan with small-group names. School leader: a school-wide intervention plan. */
+function planStore() { return S.role === 'teacher' ? S.cls.plan : S.role === 'parent' ? S.kid.plan : S.role === 'admin' ? S.adm.plan : S.stu.plan; }
+function planOf() { return planStore()[S.mod] || null; }
+function doneMap() {
+  if (S.role === 'student') return practiced();
+  if (S.role === 'parent') return homeDone();
+  var g = S.role === 'teacher' ? S.cls : S.adm; if (!g.pdone[S.mod]) g.pdone[S.mod] = {}; return g.pdone[S.mod];
+}
+function planCtx() {
+  var r = S.role;
+  if (r === 'student') return { sc: myScores(), who: S.name + (S.period ? ' · ' + S.period : '') };
+  if (r === 'parent') return { sc: kidScores(), who: S.child };
+  if (r === 'teacher') {
+    var list = clsList();
+    return { sc: aggScores(list.map(function (s) { return s.scores[S.mod] || {}; })), who: S.name + (S.cls.period !== 'all' ? ' · ' + t('period') + ' ' + S.cls.period : ''),
+      extra: function (L) {
+        var names = list.filter(function (s) { var p = pct((s.scores[S.mod] || {})[L.n]); return p != null && p < LEVELS.almost; }).map(function (s) { return s.name; });
+        return names.length ? '<p class="rm-obj"><b>' + esc(t('plan_group')) + '</b> ' + names.map(esc).join(', ') + '</p>' : '';
+      } };
+  }
+  var st = admStudents(), R = reportsHere();
+  return { sc: aggScores(st.map(function (x) { return x.scores; })), who: S.school || S.name,
+    extra: function (L) {
+      var ps = st.map(function (x) { return pct(x.scores[L.n]); }).filter(function (p) { return p != null; }), low = ps.filter(function (p) { return p < LEVELS.almost; }).length;
+      var cls = R.filter(function (r) { var a = avgOf(r.students.map(function (s) { return pct(s.scores[L.n]); })); return a != null && a < LEVELS.almost; }).map(function (r) { return r.teacher; });
+      return '<p class="rm-obj"><b>' + esc(t('a_low_share', { n: low, m: ps.length })) + '</b>' + (cls.length ? ' · ' + esc(t('plan_classes')) + ' ' + cls.map(esc).join(', ') : '') + '</p>';
+    } };
+}
 function planWeeks(P) { if (P.tl === 'd') { var d = daysUntil(P.date); return Math.max(1, Math.min(10, Math.ceil(d / 7))); } return P.tl === 4 ? 4 : 2; }
 function buildPlan(sc, P) {
   var W = planWeeks(P), lv = levels(sc), start = today0(), test = P.tl === 'd' ? dateOf(P.date) : addDays(start, 7 * W);
@@ -70,40 +100,71 @@ function buildPlan(sc, P) {
   q.forEach(function (it) { weeks[share ? Math.min(focusW - 1, Math.floor((acc + 1e-9) / share)) : 0].items.push(it); acc += it.w; });
   return { W: W, weeks: weeks, lv: lv, test: test, start: start };
 }
-function planHTML(sc, P, who) {
-  var R = buildPlan(sc, P), h = '<article class="rm"><header class="rm-head"><div><p class="rm-app">' + esc(t('app')) + ' · ' + esc(modLabel(S.mod)) + '</p><h2>' + esc(t('plan_head', { n: R.W })) + '</h2><p class="rm-name">' + esc(who) + '</p></div>' +
+/* onScreen: real checkboxes; on paper: empty boxes to tick by hand */
+function planHTML(onScreen) {
+  var P = planOf(), C = planCtx(), R = buildPlan(C.sc, P), r = S.role, dm = doneMap(), kname = firstName(S.child) || t('your_child');
+  var h = '<article class="rm"><header class="rm-head"><div><p class="rm-app">' + esc(t('app')) + ' · ' + esc(modLabel(S.mod)) + '</p><h2>' + esc(t('plan_head_' + r, { n: R.W, child: kname })) + '</h2><p class="rm-name">' + esc(C.who) + '</p></div>' +
     '<div class="rm-dates"><b>' + esc(t('plan_test', { date: fmtDate(isoOf(R.test)) })) + '</b><span>' + esc(t('plan_made', { date: fmtDate(todayISO()) })) + '</span></div></header>';
   R.weeks.forEach(function (wk) {
     h += '<section class="rm-week' + (wk.final ? ' final' : '') + '"><div class="rm-wh"><h3>' + esc(t('week_n', { n: wk.n })) + '</h3><span>' + esc(fmtShort(wk.from) + ' – ' + fmtShort(wk.to)) + '</span></div>';
     if (wk.items.length) {
       h += '<ul class="rm-list">';
       wk.items.forEach(function (it) {
-        var L = it.x.L, done = !!practiced()[L.n];
-        h += '<li class="rm-item"><span class="rm-box' + (done ? ' on' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span>' + numBox(L) + '<div class="rm-body"><div class="rm-title">' + math(lTitle(L)) + '</div><div class="rm-meta"><span class="rm-task">' + esc(t(it.k === 'practice' ? 'task_practice' : 'task_almost')) + '</span>' + badge(it.x.p) + '</div><p class="rm-obj">' + lObjs(L).map(math).join(' · ') + '</p></div></li>';
+        var L = it.x.L, done = dm[L.n];
+        var box = onScreen ? '<input type="checkbox" class="rm-cb" data-chg="planDone" data-id="' + L.n + '"' + (done ? ' checked' : '') + ' aria-label="' + esc(t('plan_done_' + r) + ': ' + t('lesson_n', { n: L.n })) + '">'
+          : '<span class="rm-box' + (done ? ' on' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span>';
+        h += '<li class="rm-item' + (done && onScreen ? ' is-done' : '') + '">' + box + numBox(L) + '<div class="rm-body"><div class="rm-title">' + math(lTitle(L)) + '</div><div class="rm-meta"><span class="rm-task">' + esc(t((it.k === 'practice' ? 'task_p_' : 'task_a_') + r)) + '</span>' + badge(it.x.p) + '</div>' +
+          '<p class="rm-obj">' + lObjs(L).map(math).join(' · ') + '</p>' + (C.extra ? C.extra(L) : '') + '</div></li>';
       });
       h += '</ul>';
     } else if (!wk.final) h += '<p class="rm-empty">' + esc(t('week_empty')) + '</p>';
-    if (wk.final) h += '<p class="rm-goal">' + esc(t('goal_final')) + '</p>';
-    if (wk.n === 1 && R.lv.none.length) h += '<p class="rm-goal">' + esc(t('plan_missing', { list: joinNums(R.lv.none.map(function (x) { return x.L.n; })) })) + '</p>';
+    if (wk.final) h += '<p class="rm-goal">' + esc(t('goal_final_' + r, { child: kname })) + '</p>';
+    if (wk.n === 1 && R.lv.none.length && R.lv.n) h += '<p class="rm-goal">' + esc(t('plan_missing_' + r, { list: joinNums(R.lv.none.map(function (x) { return x.L.n; })) })) + '</p>';
     h += '<div class="rm-check"><span>' + esc(t('checkin_on', { date: fmtShort(wk.to) })) + '</span><span>' + esc(t('initials')) + ': <i></i><i></i></span></div></section>';
   });
   return h + '</article>';
 }
-function vSPlan() {
-  var P = planOf(), sc = myScores(), h = '<main id="main">' + pageHead(t('s_plan_t'), esc(t('s_plan_sub')), P && !ui.planAsk ? btn('planChange', t('plan_change'), { cls: 'btn-small' }) + btn('planPrint', t('print'), { cls: 'btn-small', icon: ICON.print }) : '');
+function hasPlanData() { var C = planCtx(); return levels(C.sc).n > 0; }
+function vPlan() {
+  var P = planOf(), r = S.role, kname = firstName(S.child) || t('your_child');
+  var h = '<main id="main">' + pageHead(t('plan_t_' + r), esc(t('plan_sub_' + r, { child: kname })), P && !ui.planAsk ? btn('planChange', t('plan_change'), { cls: 'btn-small' }) + btn('planPrint', t('print'), { cls: 'btn-small', icon: ICON.print }) : '') + flashHTML();
   if (!P || ui.planAsk) {
-    h += '<section class="card"><h2>' + esc(t('plan_q')) + '</h2><div class="tl-opts">' +
+    h += '<section class="card accent"><h2>' + esc(t('plan_q_' + r, { child: kname })) + '</h2><div class="tl-opts">' +
       '<button type="button" class="tl-opt" data-act="planPick" data-id="2" id="tl-2"><b>' + esc(t('weeks_n', { n: 2 })) + '</b><span>' + esc(t('tl_2')) + '</span></button>' +
       '<button type="button" class="tl-opt" data-act="planPick" data-id="4" id="tl-4"><b>' + esc(t('weeks_n', { n: 4 })) + '</b><span>' + esc(t('tl_4')) + '</span></button>' +
       '<div class="tl-opt tl-date"><b>' + esc(t('tl_date')) + '</b><label for="f-testdate">' + esc(t('tl_date_l')) + '</label><div class="tl-date-row"><input type="date" id="f-testdate" min="' + isoOf(addDays(today0(), 1)) + '" value="' + esc(P && P.date || '') + '">' + btn('planDate', t('make_plan'), { cls: 'btn-pri btn-small' }) + '</div>' +
-      (ui.err ? '<p class="warn">' + esc(ui.err) + '</p>' : '') + '</div></div></section>';
+      (ui.err ? '<p class="warn">' + esc(ui.err) + '</p>' : '') + '</div></div><p class="small muted" style="margin-top:.8rem">' + esc(t('plan_how_' + r)) + '</p></section>';
     return h + '</main>';
   }
-  if (!summary(sc).n) h += '<p class="note">' + esc(t('plan_nodata')) + '</p>';
-  return h + planHTML(sc, P, S.name + (S.period ? ' · ' + S.period : '')) + '</main>';
+  if (!hasPlanData()) h += emptyState(t('plan_nodata_t'), esc(t('plan_nodata_' + r, { child: kname })), planDataBtn());
+  else h += planHTML(true);
+  return h + '</main>';
 }
+function planDataBtn() {
+  var r = S.role;
+  if (r === 'student') return btn('go', t('s_record_first'), { cls: 'btn-pri', data: 'tickets', id: 'b-pd-go' }) + btn('stuSample', t('try_sample'), { id: 'b-pd-sample' });
+  if (r === 'parent') return btn('go', t('p_empty_code'), { cls: 'btn-pri', data: 'update', id: 'b-pd-go' }) + btn('kidSample', t('try_sample'), { id: 'b-pd-sample' });
+  if (r === 'teacher') return btn('go', t('nav_t_enter'), { cls: 'btn-pri', data: S.cls.students.length ? 'enter' : 'students', id: 'b-pd-go' }) + (S.cls.students.length ? '' : btn('classSample', t('t_sample_btn'), { id: 'b-pd-sample' }));
+  return btn('go', t('a_import'), { cls: 'btn-pri', data: 'classes', id: 'b-pd-go' }) + btn('admSample', t('a_sample_btn'), { id: 'b-pd-sample' });
+}
+/* the bold call-out on every role's home screen */
+function planCta() {
+  var P = planOf(), r = S.role, kname = firstName(S.child) || t('your_child');
+  return '<section class="card plancta"><span class="plancta-ico">' + ICON.plan + '</span><div class="plancta-body"><p class="eyebrow">' + esc(t('plan_eyebrow')) + '</p>' +
+    '<h2><b>' + esc(t('plan_cta_t_' + r, { child: kname })) + '</b></h2><p>' + esc(P ? t('plan_cta_has', { date: fmtDate(isoOf(buildPlan(planCtx().sc, P).test)) }) : t('plan_cta_b_' + r, { child: kname })) + '</p>' +
+    btn('go', P ? t('plan_open') : t('plan_build'), { cls: 'btn-pri', data: 'plan', id: 'b-plancta', icon: ICON.plan }) + '</div></section>';
+}
+/* sample data for showing the prototype (students and families) */
+function sampleOn(ctx) { var g = ctx === 'kid' ? S.kid : S.stu; return !!(g.sample && g.sample[S.mod]); }
+function sampleBarSF() {
+  var ctx = S.role === 'parent' ? 'kid' : S.role === 'student' ? 'stu' : null;
+  if (!ctx || !sampleOn(ctx)) return '';
+  return sampleBanner(t(ctx === 'kid' ? 'p_sample_note' : 's_sample_note'), ctx === 'kid' ? 'kidSampleClear' : 'stuSampleClear', t('sample_clear'));
+}
+
 function vSShare() {
   var sc = myScores(), s = summary(sc), code = makeCode(S.name, S.period, S.mod, sc), h = '<main id="main">' + pageHead(t('s_share_t'), esc(t('s_share_sub'))) + flashHTML();
+  if (sampleOn('stu')) return h + '<p class="note">' + esc(t('share_sample')) + '</p></main>';
   if (!s.n) h += '<p class="note">' + esc(t('share_empty')) + '</p>';
   h += '<div class="sopts"><section class="sopt"><span class="ico">' + ICON.copy + '</span><h2>' + esc(t('copy_code')) + '</h2><p>' + esc(t('copy_code_b')) + '</p>' + btn('copyCode', t('copy_code'), { cls: 'btn-pri', data: 'stu' }) + '</section>' +
     '<section class="sopt"><span class="ico alt">' + ICON.dl + '</span><h2>' + esc(t('dl_file')) + '</h2><p>' + esc(t('dl_file_b')) + '</p>' + btn('dlMine', t('dl_file')) + '</section></div>';
@@ -157,7 +218,7 @@ function vTClass() {
   var h = '<main id="main">', all = S.cls.students;
   if (!all.length) {
     h += pageHead(t('t_class_t'), esc(t('t_class_empty_sub')));
-    h += flashHTML() + '<div class="sopts">' +
+    h += flashHTML() + planCta() + '<div class="sopts">' +
       '<section class="sopt"><span class="ico">' + ICON.users + '</span><h2>' + esc(t('t_opt_roster')) + '</h2><p>' + esc(t('t_opt_roster_b')) + '</p>' + btn('addMode', t('t_opt_roster_btn'), { cls: 'btn-pri', data: 'roster' }) + '</section>' +
       '<section class="sopt"><span class="ico alt">' + ICON.share + '</span><h2>' + esc(t('t_opt_codes')) + '</h2><p>' + esc(t('t_opt_codes_b')) + '</p>' + btn('addMode', t('t_opt_codes_btn'), { data: 'codes' }) + '</section></div>' +
       '<p class="w-alt">' + esc(t('t_try_sample')) + ' ' + btn('classSample', t('t_sample_btn'), { cls: 'btn-small' }) + '</p>';
@@ -168,7 +229,7 @@ function vTClass() {
   h += pageHead(t('t_class_t'), esc(t('t_class_sub', { n: list.length })), btn('go', t('nav_t_enter'), { cls: 'btn-pri btn-small', data: 'enter', id: 'b-class-enter' }));
   h += flashHTML();
   if (hasSample()) h += sampleBanner(t('t_sample_note'), 'sampleClear', t('t_sample_replace'));
-  h += periodFilter();
+  h += planCta() + periodFilter();
   h += '<div class="kpis">' + kpi(t('students'), list.length) + kpi(t('class_avg'), sm.avg == null ? '–' : sm.avg + '%') + kpi(t('tickets_in'), rec == null ? '–' : rec + '%') + kpi(t('at_practice'), list.filter(function (s) { var a = summary(s.scores[S.mod] || {}).avg; return a != null && a < LEVELS.almost; }).length, esc(t('students_l'))) + '</div>';
   var R = reteach(list);
   h += card(t('t_reteach'), R.length ? '<div class="grps">' + R.map(function (g) {
@@ -280,11 +341,11 @@ function homeDone() { if (!S.kid.home[S.mod]) S.kid.home[S.mod] = {}; return S.k
 function vPHome() {
   var sc = kidScores(), s = summary(sc), lv = levels(sc), k = kid(), h = '<main id="main">';
   h += pageHead(t('p_home_t', { child: k }), esc(t('p_home_sub', { mod: modLabel(S.mod) })));
-  h += flashHTML();
+  h += flashHTML() + planCta();
   h += startSteps('p_start', [esc(t('p_step1', { child: k })), esc(t('p_step2', { child: k })), esc(t('p_step3'))], '');
   var learning = card(t('p_learning', { child: k }), '<p>' + esc(t('p_learning_b', { mod: modTitle(S.mod) })) + '</p><ul class="fs-ul">' + M().topics.map(function (T) { return '<li>' + esc(tl(T)) + '</li>'; }).join('') + '</ul>');
   if (!s.n) {
-    return h + learning + emptyState(t('p_empty_t'), esc(t('p_empty_b', { child: k })), btn('go', t('p_empty_code'), { cls: 'btn-pri', data: 'update', id: 'b-p-code' }) + btn('pManual', t('p_empty_manual'))) + '</main>';
+    return h + learning + emptyState(t('p_empty_t'), esc(t('p_empty_b', { child: k })), btn('go', t('p_empty_code'), { cls: 'btn-pri', data: 'update', id: 'b-p-code' }) + btn('pManual', t('p_empty_manual')) + btn('kidSample', t('try_sample'), { id: 'b-kidSample' })) + '</main>';
   }
   var w = weakTopic(sc), story;
   if (s.avg >= LEVELS.got) story = t('p_story_got', { child: k, avg: s.avg });
@@ -369,7 +430,7 @@ function admStudents() {
 function otherMods() { var o = {}; S.adm.reports.forEach(function (r) { if (r.mod !== S.mod) o[r.mod] = (o[r.mod] || 0) + 1; }); return o; }
 function admSample() { return S.adm.reports.some(function (r) { return r.sample; }); }
 function admGate(title, sub) {
-  var h = '<main id="main">' + pageHead(title, sub) + flashHTML();
+  var h = '<main id="main">' + pageHead(title, sub) + flashHTML() + (ui.view === homeView() ? planCta() : '');
   if (!S.adm.reports.length) {
     h += emptyState(t('a_empty_t'), esc(t('a_empty_b')), btn('go', t('a_import'), { cls: 'btn-pri', data: 'classes', id: 'b-a-imp' }) + btn('admSample', t('a_sample_btn')));
     h += card(t('a_how_t'), '<ol class="steps"><li>' + esc(t('a_how1')) + '</li><li>' + esc(t('a_how2')) + '</li><li>' + esc(t('a_how3')) + '</li></ol>');

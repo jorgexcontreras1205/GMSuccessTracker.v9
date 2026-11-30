@@ -1,7 +1,7 @@
 /* GM Success Tracker service worker: makes the app open offline.
    Whenever you push changes, bump VERSION so installed apps pick up the new files.
    When you add a module, add its file to FILES too (for example './g3-m2.js'). */
-var VERSION = 'gmst-v9.1';
+var VERSION = 'gmst-v10.0';
 var FILES = [
   './',
   './index.html',

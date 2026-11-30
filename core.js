@@ -58,10 +58,10 @@ function blank() {
     v: 2, lang: 'en', langChosen: false, role: null, setup: false,
     name: '', period: '', school: '', sub: '', child: '', periods: [],
     mod: 'g8-m1', entryMode: 'points', done: {},
-    stu: { scores: {}, practiced: {}, plan: {} },
-    cls: { sample: false, students: [], sort: 'name', period: 'all' },
-    kid: { scores: {}, home: {}, notes: '', from: '', u: '' },
-    adm: { sample: false, reports: [] },
+    stu: { scores: {}, practiced: {}, plan: {}, sample: {} },
+    cls: { sample: false, students: [], sort: 'name', period: 'all', plan: {}, pdone: {} },
+    kid: { scores: {}, home: {}, notes: '', from: '', u: '', plan: {}, sample: {} },
+    adm: { sample: false, reports: [], plan: {}, pdone: {} },
     updatedAt: ''
   };
 }

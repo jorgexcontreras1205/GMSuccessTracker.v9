@@ -183,3 +183,25 @@ button,.btn,.chip,.mcell,.lang-opt,.tl-opt,.role-card,.modbtn{touch-action:manip
 /* primary buttons follow the role color */
 .btn-pri{background:var(--rt);border-color:var(--rt)}
 .btn-pri:hover{background:var(--rc);border-color:var(--rc)}
+
+/* ===== v10: study plan everywhere ===== */
+.plancta{display:flex;align-items:flex-start;background:var(--rs);border:2px solid var(--rc);border-radius:14px;padding:1.15rem 1.25rem}
+.plancta-ico{flex:0 0 auto;width:2.8rem;height:2.8rem;border-radius:12px;background:var(--rc);color:#fff;display:flex;align-items:center;justify-content:center;margin-right:1rem}
+.plancta-ico svg{width:24px;height:24px}
+.plancta-body{min-width:0}
+.plancta h2{font-size:1.25rem;margin:0 0 .3rem;letter-spacing:-.015em}
+.plancta h2 b{font-weight:800}
+.plancta p{margin:0 0 .8rem;color:#3D444D}
+.plancta .btn{margin:0}
+.role-card .li-plan{list-style:none;margin:0 0 .45rem -1.1rem;padding:.35rem .55rem;border-radius:8px;background:#FBEDE7;color:#7A2E12}
+.r-teacher .li-plan{background:#E6F4F8;color:#174F60}.r-parent .li-plan{background:#E7F4EF;color:#1F5B4E}.r-admin .li-plan{background:#F3ECF5;color:#5A2F63}
+.rm-cb{flex:0 0 auto;width:1.25rem;height:1.25rem;margin:.25rem .7rem 0 0;accent-color:var(--rc);cursor:pointer}
+.rm-item.is-done .rm-title{text-decoration:line-through;color:#6B737D}
+@media (max-width:30rem){
+  .plancta{padding:1rem}
+  .plancta-ico{width:2.4rem;height:2.4rem;margin-right:.75rem}
+  .plancta h2{font-size:1.1rem}
+  .plancta .btn{width:100%}
+}
+.rm-app{color:var(--rt)}
+.rm-week{border-left-color:var(--rc)}

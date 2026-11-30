@@ -2,10 +2,10 @@
 'use strict';
 
 var VIEWS = {
-  student: { home: vSHome, tickets: vSTickets, plan: vSPlan, share: vSShare },
-  teacher: { 'class': vTClass, enter: vTEnter, students: vTStudents, stu: vTStudent, reports: vTReports },
-  parent: { home: vPHome, help: vPHelp, talk: vPTalk, update: vPUpdate },
-  admin: { overview: vAOverview, watch: vAWatch, lessons: vALessons, classes: vAClasses }
+  student: { home: vSHome, tickets: vSTickets, plan: vPlan, share: vSShare },
+  teacher: { 'class': vTClass, enter: vTEnter, students: vTStudents, stu: vTStudent, plan: vPlan, reports: vTReports },
+  parent: { home: vPHome, plan: vPlan, help: vPHelp, talk: vPTalk, update: vPUpdate },
+  admin: { overview: vAOverview, watch: vAWatch, lessons: vALessons, plan: vPlan, classes: vAClasses }
 };
 var COMMON = { settings: vSettings, module: vModule };
 
@@ -21,7 +21,7 @@ function render(focusMain) {
     if (!M()) ui.view = 'module';
     var V = VIEWS[S.role];
     if (!ui.view || !(V[ui.view] || COMMON[ui.view])) ui.view = homeView();
-    h += header() + (M() ? nav() : '') + (V[ui.view] || COMMON[ui.view])();
+    h += header() + (M() ? nav() + sampleBarSF() : '') + (V[ui.view] || COMMON[ui.view])();
   }
   h += footer() + '</div><div id="live" class="sr" aria-live="polite" role="status">' + esc(ui.msg || '') + '</div>';
   var y = window.scrollY;
@@ -115,23 +115,31 @@ var ACT = {
   mode: function (m) { S.entryMode = m === 'pct' ? 'pct' : 'points'; ui.drafts = {}; save(); ui.focusNext = 'seg-mode-' + S.entryMode; render(); },
   toggleObj: function (n) { ui.open[n] = !ui.open[n]; render(); },
   saveAll: function (id, el) {
-    var ctx = el.getAttribute('data-ctx'), r = saveDrafts(ctx);
+    var ctx = el.getAttribute('data-ctx');
+    /* typing real scores replaces the sample: start from an empty sheet, keep only what was typed */
+    var wasSample = (ctx === 'stu' || ctx === 'kid') && sampleOn(ctx);
+    if (wasSample) { var g = ctx === 'kid' ? S.kid : S.stu; g.scores[S.mod] = {}; delete g.sample[S.mod]; }
+    var r = saveDrafts(ctx);
     if (r < 0) { ui.focusNext = 'e-' + ctx.replace(':', '_') + '-' + (-r); flash('err', t('fix_first')); render(); return; }
     if (ctx === 'kid') S.kid.u = new Date().toISOString();
-    after(r === 1 ? t('saved_1') : t('saved_n', { n: r }));
+    after((r === 1 ? t('saved_1') : t('saved_n', { n: r })) + (wasSample ? ' ' + t('sample_replaced') : ''));
   },
   clearScore: function (n, el) { var ctx = el.getAttribute('data-ctx'), box = ctxScores(ctx, true); delete box[n]; if (ui.drafts[ctx]) delete ui.drafts[ctx][n]; after(t('cleared_n', { n: n })); },
   gotoLesson: function (n) { ui.view = 'tickets'; ui.focusNext = 'e-stu-' + n; render(); var el = byId('e-stu-' + n); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); },
   /* student */
-  planPick: function (w) { S.stu.plan[S.mod] = { tl: +w === 4 ? 4 : 2, date: '' }; ui.planAsk = false; ui.err = ''; save(); render(true); },
+  planPick: function (w) { planStore()[S.mod] = { tl: +w === 4 ? 4 : 2, date: '' }; ui.planAsk = false; ui.err = ''; save(); render(true); },
   planDate: function () {
     var d = val('f-testdate'), n = daysUntil(d);
     if (!validISO(d) || n == null || n < 1) { ui.err = t('err_date'); ui.focusNext = 'f-testdate'; render(); return; }
     if (n > 70) { ui.err = t('err_date_far'); ui.focusNext = 'f-testdate'; render(); return; }
-    S.stu.plan[S.mod] = { tl: 'd', date: d }; ui.planAsk = false; ui.err = ''; save(); render(true);
+    planStore()[S.mod] = { tl: 'd', date: d }; ui.planAsk = false; ui.err = ''; save(); render(true);
   },
   planChange: function () { ui.planAsk = true; render(); },
-  planPrint: function () { printHTML(planHTML(myScores(), planOf(), S.name + (S.period ? ' · ' + S.period : ''))); },
+  planPrint: function () { printHTML(planHTML(false)); },
+  stuSample: function () { S.stu.scores[S.mod] = sampleStudentScores(M()); S.stu.sample[S.mod] = 1; S.stu.practiced[S.mod] = {}; after(t('sample_loaded_s')); },
+  stuSampleClear: function () { delete S.stu.scores[S.mod]; delete S.stu.sample[S.mod]; S.stu.practiced[S.mod] = {}; ui.drafts = {}; after(t('sample_gone')); },
+  kidSample: function () { S.kid.scores[S.mod] = sampleScores(seeded(23), M(), 64, Math.min(M().lessons.length, 15)); S.kid.sample[S.mod] = 1; S.kid.home[S.mod] = {}; after(t('sample_loaded_p')); },
+  kidSampleClear: function () { delete S.kid.scores[S.mod]; delete S.kid.sample[S.mod]; S.kid.home[S.mod] = {}; ui.drafts = {}; after(t('sample_gone')); },
   copyCode: function (ctx) {
     var code = codeFor(ctx); if (ctx === 'stu') ui.showCode.stu = true;
     copyText(code, function (ok) { flash(ok ? 'ok' : 'err', t(ok ? 'copied' : 'copy_fail')); render(); });
@@ -219,7 +227,7 @@ var ACT = {
 };
 function useKidCode(codes) {
   var c = codes[0], switched = c.mod !== S.mod;
-  S.kid.scores[c.mod] = c.scores; S.kid.u = c.u || new Date().toISOString();
+  S.kid.scores[c.mod] = c.scores; delete S.kid.sample[c.mod]; S.kid.u = c.u || new Date().toISOString();
   if (!trim(S.child) && c.name) S.child = c.name;
   if (switched && modReady(c.mod)) S.mod = c.mod;
   ui.err = ''; save();
@@ -238,6 +246,7 @@ function readProfile() {
 /* ---------- changes (data-chg) ---------- */
 var CHANGE = {
   pickGrade: function (el) { ui.pickGrade = el.value; ui.focusNext = 'f-grade'; render(); },
+  planDone: function (el) { var n = +el.getAttribute('data-id'), dm = doneMap(); if (el.checked) dm[n] = todayISO(); else delete dm[n]; save(); ui.focusNext = null; render(); },
   practiced: function (el) { var n = +el.getAttribute('data-id'); if (el.checked) practiced()[n] = todayISO(); else delete practiced()[n]; save(); ui.focusNext = null; render(); },
   homeDone: function (el) { var n = +el.getAttribute('data-id'); if (el.checked) homeDone()[n] = todayISO(); else delete homeDone()[n]; save(); flash('ok', el.checked ? t('p_did_saved') : t('saved')); render(); },
   pickLesson: function (el) { ui.lesson = +el.value; ui.focusNext = 'f-lesson'; render(); },

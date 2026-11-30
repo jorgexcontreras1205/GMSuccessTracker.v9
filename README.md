@@ -1,13 +1,13 @@
-# GM Success Tracker v9
+# GM Success Tracker v10
 
 Exit Ticket progress for Eureka Math², Kindergarten through Algebra I. It works in English and Spanish, and it has four roles:
 
 | Role | What they get |
 |---|---|
-| **Student** | Record Exit Tickets, see what to practice first, a week-by-week study plan, and a code to share with the teacher and family |
-| **Teacher** | A class roster (typed or from student codes), whole-class score entry for one lesson at a time, reteach groups, a heat map, family codes, a CSV export, and a class report file for administrators |
-| **Family** | A plain-language overview, up to three lessons to work on at home with questions to ask, questions for the teacher, notes, and a printable one-page sheet (one or two languages) |
-| **School leader** | Combines teachers' class reports. Principals, APs, deans, counselors and coaches each see a focus card and tab order that fits their job, plus a Students to watch list, lesson and topic hotspots, and class comparisons |
+| **Student** | **A study plan for the module test**, Exit Ticket recording, what to practice first, and a code to share with the teacher and family. Has sample scores for demos |
+| **Teacher** | **A class review plan for the module test**, with small-group names for each lesson. A class roster (typed or from student codes), whole-class score entry for one lesson at a time, reteach groups, a heat map, family codes, a CSV export, and a class report file for administrators |
+| **Family** | **A study plan for home**. A plain-language overview, up to three lessons to work on at home with questions to ask, questions for the teacher, notes, and a printable one-page sheet (one or two languages). Has sample scores for demos |
+| **School leader** | **A school-wide intervention plan for the module test**. Combines teachers' class reports. Principals, APs, deans, counselors and coaches each see a focus card and tab order that fits their job, plus a Students to watch list, lesson and topic hotspots, and class comparisons |
 
 All data stays on the device. People share it by passing codes and files to each other.
 

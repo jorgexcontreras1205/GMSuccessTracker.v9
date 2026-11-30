@@ -114,10 +114,10 @@ var ADMIN_SUBS = ['principal', 'ap', 'doi', 'dos', 'counselor', 'coach', 'other'
 /* each role's tabs: [view, label key, icon]; admins see theirs in the order that fits their job */
 function navItems() {
   if (S.role === 'student') return [['home', 'nav_s_home', 'home'], ['tickets', 'nav_s_tickets', 'edit'], ['plan', 'nav_s_plan', 'plan'], ['share', 'nav_s_share', 'share']];
-  if (S.role === 'teacher') return [['class', 'nav_t_class', 'grid'], ['enter', 'nav_t_enter', 'edit'], ['students', 'nav_t_students', 'users'], ['reports', 'nav_t_reports', 'doc']];
-  if (S.role === 'parent') return [['home', 'nav_p_home', 'home'], ['help', 'nav_p_help', 'heart'], ['talk', 'nav_p_talk', 'chat'], ['update', 'nav_p_update', 'upload']];
-  var items = { overview: ['overview', 'nav_a_overview', 'grid'], watch: ['watch', 'nav_a_watch', 'alert'], lessons: ['lessons', 'nav_a_lessons', 'book'], classes: ['classes', 'nav_a_classes', 'layers'] };
-  var order = (S.sub === 'counselor' || S.sub === 'dos') ? ['watch', 'overview', 'lessons', 'classes'] : (S.sub === 'doi' || S.sub === 'coach' || S.sub === 'ap') ? ['lessons', 'overview', 'watch', 'classes'] : ['overview', 'lessons', 'watch', 'classes'];
+  if (S.role === 'teacher') return [['class', 'nav_t_class', 'grid'], ['enter', 'nav_t_enter', 'edit'], ['students', 'nav_t_students', 'users'], ['plan', 'nav_plan', 'plan'], ['reports', 'nav_t_reports', 'doc']];
+  if (S.role === 'parent') return [['home', 'nav_p_home', 'home'], ['plan', 'nav_plan', 'plan'], ['help', 'nav_p_help', 'heart'], ['talk', 'nav_p_talk', 'chat'], ['update', 'nav_p_update', 'upload']];
+  var items = { overview: ['overview', 'nav_a_overview', 'grid'], watch: ['watch', 'nav_a_watch', 'alert'], lessons: ['lessons', 'nav_a_lessons', 'book'], plan: ['plan', 'nav_plan', 'plan'], classes: ['classes', 'nav_a_classes', 'layers'] };
+  var order = (S.sub === 'counselor' || S.sub === 'dos') ? ['watch', 'overview', 'plan', 'lessons', 'classes'] : (S.sub === 'doi' || S.sub === 'coach' || S.sub === 'ap') ? ['lessons', 'overview', 'plan', 'watch', 'classes'] : ['overview', 'lessons', 'plan', 'watch', 'classes'];
   return order.map(function (k) { return items[k]; });
 }
 function homeView() { return navItems()[0][0]; }
@@ -148,7 +148,7 @@ function nav() {
   });
   return h + '</ul></nav>' + b + '</nav>';
 }
-function footer() { return '<footer class="foot"><span>' + esc(t('privacy')) + '</span><span>' + esc(t('app')) + ' · v9</span></footer>'; }
+function footer() { return '<footer class="foot"><span>' + esc(t('privacy')) + '</span><span>' + esc(t('app')) + ' · v10</span></footer>'; }
 
 /* ---------- onboarding: language → role → details ---------- */
 function vLang() {
@@ -161,7 +161,7 @@ function vRole() {
   var h = '<main id="main" class="welcome wide">' + '<h1 id="h-main" tabindex="-1">' + esc(t('role_q')) + '</h1><p class="muted">' + esc(t('role_q_sub')) + '</p><div class="roles">';
   ROLE_KEYS.forEach(function (k) {
     h += '<button type="button" class="role-card r-' + k + '" data-act="pickRole" data-id="' + k + '" id="role-' + k + '"><span class="role-ico">' + ICON[{ student: 'edit', teacher: 'grid', parent: 'heart', admin: 'layers' }[k]] + '</span>' +
-      '<b>' + esc(t('role_' + k)) + '</b><span class="role-who">' + esc(t('role_' + k + '_who')) + '</span><ul>' + t('role_' + k + '_gets').split('|').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></button>';
+      '<b>' + esc(t('role_' + k)) + '</b><span class="role-who">' + esc(t('role_' + k + '_who')) + '</span><ul>' + t('role_' + k + '_gets').split('|').map(function (x, i) { return i === 0 ? '<li class="li-plan"><b>' + esc(x) + '</b></li>' : '<li>' + esc(x) + '</li>'; }).join('') + '</ul></button>';
   });
   h += '</div><div class="w-alt">' + '<p>' + esc(t('have_backup')) + '</p>' + fileInput('w-restore', 'restoreFile', t('restore_file')) + '</div></main>';
   return h;
